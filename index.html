@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#103e35">
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-src blob:; media-src data:; font-src data:; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Для тебя</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{margin:0;color:#faf4e5;background:#103e35;font:16px/1.5 'Segoe UI',system-ui,sans-serif}
+main{width:min(90%,420px);text-align:center;margin:auto;display:flex;flex-direction:column;justify-content:center;min-height:100vh;min-height:100svh;padding:38px 0}
+#mark{width:128px;height:112px;margin:0 auto 30px}
+h1{font:italic 400 clamp(58px,13vw,78px)/1 Georgia,serif;letter-spacing:-.05em;margin:0 0 16px}
+p{margin:0 auto 28px;color:#dee7d9}form{width:min(100%,372px);margin:0 auto}
+.field{position:relative}input,button{font:inherit;border:0;border-radius:32px;color:inherit;min-height:54px}
+input{width:100%;background:#092f2999;padding:14px 58px 14px 23px;border:1px solid #8da597}
+input::placeholder{color:#c4d2c8}button{cursor:pointer;background:#ffcc77;color:#103e35;width:100%;font-weight:650;margin-top:12px;padding:12px 20px}
+button:hover{background:#ffdf9e}button:disabled{opacity:.7;cursor:progress}button:focus-visible,input:focus-visible{outline:2px solid #ffcc77;outline-offset:3px}
+#see{position:absolute;background:transparent;color:#e3e5d6;right:3px;top:2px;min-height:50px;width:50px;padding:12px;margin:0;display:grid;place-items:center}
+#see[aria-pressed=false] .slash{display:none}
+#status{display:block;min-height:44px;margin:18px 0 0;font-size:14px;color:#ffdca1}
+progress{width:91%;height:6px;accent-color:#ffcc77;display:block;margin:10px auto 0}progress[hidden]{display:none}
+iframe{position:fixed;inset:0;border:none;width:100%;height:100%;z-index:2;background:#103e35}
+body.open{overflow:hidden}
+</style></head>
+<body><main id="card">
+<svg id="mark" aria-hidden="true" viewBox="0 0 160 140" fill="none" stroke="#ffcc77" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4">
+<g transform="rotate(-8,80,74)"><rect x="17" y="46" width="124" height="80" rx="5"/><path d="M19 48l60 44 60-44m-119 75 43-42m75 42L95 81"/>
+<path d="M80 105S48 82 66 75Q74 73 80 82Q88 68 96 77Q104 86 80 105Z" fill="#ff977f" stroke="#ff977f"/></g>
+<path d="M68 4q0 17 14 18-14 1-14 18-1-17-15-18Q67 21 68 4ZM119 5v18m-9-9h18M28 22v13m-7-6h14" fill="#ffcc77"/>
+</svg>
+<h1>Для тебя</h1><p>Введи пароль, чтобы открыть подарок.</p>
+<form id="unlock" autocomplete="off">
+<div class="field"><input id="pass" type="password" placeholder="Пароль" aria-label="Пароль" required maxlength="120" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off">
+<button id="see" type="button" aria-label="Показать пароль" aria-pressed="false"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3l18 18"/></svg></button></div>
+<button id="submit" type="submit">Открыть подарок &nbsp; →</button>
+<progress id="load" max="100" value="0" hidden></progress>
+<output id="status" role="status" aria-live="polite"></output>
+</form></main>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const input=$('pass'), status=$('status'), btn=$('submit'),bar=$('load');
+const enc=new TextEncoder(), unpack=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
+let currentURL='';
+const visible=on=>{input.type=on?'text':'password';$('see').setAttribute('aria-pressed',String(on));$('see').setAttribute('aria-label',on?'Скрыть пароль':'Показать пароль')};
+$('see').onclick=()=>visible(input.type==='password');
+async function keyFor(value){
+ const cryptoAPI=crypto.subtle;
+ const material=await cryptoAPI.importKey('raw',enc.encode(value),'PBKDF2',false,['deriveKey']);
+ const wrapping=await cryptoAPI.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:unpack('mL8moMEupy4oT0YLghGJxA=='),iterations:600000},material,{name:'AES-GCM',length:256},false,['unwrapKey']);
+ return cryptoAPI.unwrapKey('raw',unpack('tBoo/5VCb68VENBKwJqCCwhj+lJND76rH7bqq1uWgK9GTfzTMahd2x9SKd/oJPkT'),wrapping,{name:'AES-GCM',iv:unpack('C7eAIiqJ6hiPIYKi')},{name:'AES-GCM',length:256},false,['decrypt']);
+}
+async function download(){
+ const response=await fetch('./sealed.bin',{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
+ if(!response.ok)throw Error();
+ const length=45666324;
+ if(!response.body)return response.arrayBuffer();
+ const data=new Uint8Array(length), reader=response.body.getReader();
+ let i=0;
+ while(true){
+  const piece=await reader.read();
+  if(piece.done)break;
+  data.set(piece.value,i);i+=piece.value.length;
+  const pc=Math.min(100,Math.floor(i*100/length));
+  if(bar.value!==pc){bar.value=pc;status.textContent='Загружаю подарок… '+pc+'%'}
+ }
+ if(i!==length)throw Error();
+ return data;
+}
+$('unlock').onsubmit=async e=>{
+ e.preventDefault();
+ if(btn.disabled)return;
+ if(!window.crypto?.subtle){status.textContent='Открой ссылку по HTTPS в обычном браузере.';return}
+ btn.disabled=input.disabled=$('see').disabled=true;
+ visible(false);status.textContent='Проверяю пароль…';
+ let unlocked=false;
+ try{
+  const k=await keyFor(input.value.toLowerCase().replace(/[\s\u2010-\u2015-]/g,''));
+  input.value='';unlocked=true;
+  bar.value=0;bar.hidden=false;status.textContent='Загружаю подарок…';
+  const data=await download();status.textContent='Открываю…';
+  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:unpack('K4trhV9E50AJTvhL')},k,data);
+  currentURL=URL.createObjectURL(new Blob([plain],{type:'text/html;charset=utf-8'}));
+  const frame=document.createElement('iframe');
+  frame.title='Подарок';frame.sandbox='allow-scripts';frame.allowFullscreen=true;
+  frame.onload=()=>{$('card').hidden=true;$('card').style.display='none';frame.focus()};
+  frame.src=currentURL;document.body.append(frame);document.body.classList.add('open');
+ }catch(err){
+  status.textContent=unlocked?'Не удалось загрузить подарок. Проверь интернет и попробуй ещё раз.':'Пароль не подошёл. Попробуй ещё раз.';
+  bar.hidden=true;btn.disabled=input.disabled=$('see').disabled=false;
+  input.focus();input.select();
+ }
+};
+window.addEventListener('pagehide',()=>{
+ input.value='';if(!currentURL)return;
+ document.querySelector('iframe')?.remove();URL.revokeObjectURL(currentURL);currentURL='';
+});
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+})();
+</script></body></html>
